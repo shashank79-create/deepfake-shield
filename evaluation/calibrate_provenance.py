@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from evaluation.transforms import TRANSFORMS
 from provenance.fingerprint import block_differences, thumbnail_array
+from utils.images import load_rgb
 
 
 def face_box(img, mtcnn):
@@ -68,7 +69,7 @@ def main():
 
     donors = []
     for d in args.donors:
-        im = Image.open(d).convert("RGB")
+        im = load_rgb(d)
         b = face_box(im, mtcnn)
         if b:
             donors.append((im, b))
@@ -80,7 +81,7 @@ def main():
     }
     res = {}
     for path in args.images:
-        img = Image.open(path).convert("RGB")
+        img = load_rgb(path)
         box = face_box(img, mtcnn)
         if not box:
             continue

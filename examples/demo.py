@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 
 from config.settings import Config
 from engine.face_shield import FaceShieldEngine
+from utils.images import load_rgb
 
 
 def side_by_side(original: Image.Image, protected: Image.Image, label: str) -> Image.Image:
@@ -52,7 +53,7 @@ def main() -> int:
 
     m = result["metrics"]
     compare = out.with_name(f"{out.stem}_compare.png")
-    side_by_side(Image.open(src).convert("RGB"), result["image"], f"protected ({a.strength})").save(compare)
+    side_by_side(load_rgb(src), result["image"], f"protected ({a.strength})").save(compare)
     print(f"\nDone.\n  Output       : {out}\n  Side by side : {compare}  <- look at the face before posting")
     print(f"  Faces        : {m['faces']}")
     print(f"  Max change   : {m['max_pixel_change']:.0f}/255 on the face, SSIM {m['ssim']:.4f}")

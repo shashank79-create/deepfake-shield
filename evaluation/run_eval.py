@@ -37,6 +37,7 @@ from torchvision import transforms as T
 from config.settings import Config
 from evaluation.identity import build_evaluators
 from evaluation.transforms import TRANSFORMS
+from utils.images import load_rgb
 from utils.metrics import QualityMetrics
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -141,7 +142,7 @@ def evaluate(args) -> Path:
             print("    (face-swap test skipped: needs ArcFace and weights/inswapper/inswapper_128.onnx)")
         else:
             swapper = InSwapper(str(DEFAULT_INSWAPPER), arc_ev, arc_ev.detector)
-            swap_targets = [Image.open(p).convert("RGB") for p in sorted(Path(args.swap_targets).iterdir())
+            swap_targets = [load_rgb(p) for p in sorted(Path(args.swap_targets).iterdir())
                             if p.suffix.lower() in IMAGE_EXTS]
             print(f"    face swap: InSwapper onto {len(swap_targets)} target face(s), "
                   f"source transforms {args.swap_transforms}")
@@ -149,7 +150,7 @@ def evaluate(args) -> Path:
 
     rows = []
     for idx, path in enumerate(paths, 1):
-        orig = Image.open(path).convert("RGB")
+        orig = load_rgb(path)
         refs = {ev.name: ev.embed(orig) for ev in evaluators}
         if all(r is None for r in refs.values()):
             print(f"  [{idx}/{len(paths)}] {path.name}: no face found in the ORIGINAL, skipped")

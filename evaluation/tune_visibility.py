@@ -23,6 +23,7 @@ from engine.shield import _make_logger
 from evaluation.identity import build_evaluators
 from evaluation.run_eval import DEFAULT_ARCFACE, quality
 from evaluation.transforms import TRANSFORMS
+from utils.images import load_rgb
 
 BASE = dict(Config.FACE_PRESETS["strong"])
 PERCEPTUAL = {"optimizer": "adam", "lambda_ssim": 10.0, "texture_mask": True,
@@ -66,7 +67,7 @@ def main():
 
     rows = []
     for path in args.images:
-        orig = Image.open(path).convert("RGB")
+        orig = load_rgb(path)
         ref = arc.embed(orig)
         box = attacker.detect(orig)[0][0]
         tiles = [("original", orig)]
