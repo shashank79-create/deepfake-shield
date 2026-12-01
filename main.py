@@ -29,7 +29,7 @@ BANNER = """
 
 def print_metrics(m: dict):
     ssim_ok = "[OK]" if m["quality_ok"] else "[!!]"
-    inv_ok  = "[OK]" if m["invisible"]  else "[!!]"
+    vis = m.get("visibility") or ("near invisible" if m["invisible"] else "visible on close look")
     print(f"""
   ┌─────────────────────────────────────┐
   │         Protection Metrics          │
@@ -38,7 +38,7 @@ def print_metrics(m: dict):
   │  PSNR              {m['psnr_db']:>7.2f} dB         │
   │  Max pixel change  {m['max_pixel_change']:>7.2f} / 255      │
   │  L2 norm           {m['l2_norm']:>10.4f}         │
-  │  Invisible         {str(m['invisible']):<21}│
+  │  Face change       {vis:<21}│
   │  Processing time   {m['time_s']:>7.2f} s          │
   │  Models used       {len(m['models_used']):<21}│
   └─────────────────────────────────────┘""")

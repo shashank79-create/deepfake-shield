@@ -23,6 +23,17 @@ from utils.metrics import QualityMetrics
 from utils.progress import ProgressBar
 from utils.validator import InputValidator, ValidationError
 
+INVISIBLE_LINF = 8.5   # /255; a little slack over the 8/255 'subtle' budget for rounding
+
+
+def visibility_label(linf_255: float) -> str:
+    """Plain-language visibility of the face change, from the measured preset trade-off."""
+    if linf_255 <= INVISIBLE_LINF:
+        return "near invisible"
+    if linf_255 <= 12.5:
+        return "faint unevenness"
+    return "visible on close look"
+
 
 class FaceShieldEngine:
     def __init__(self, verbose: bool = False, device: str = "auto", surrogates=None):
@@ -69,14 +80,18 @@ class FaceShieldEngine:
             a = torch.from_numpy(np.array(img)).permute(2, 0, 1).unsqueeze(0).float() / 255
             b = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).float() / 255
             ssim = self.qm.ssim(a, b)
+            linf = self.qm.l_inf(a, b)
             metrics = {
                 "attack": "face-v6", "strength": strength, "steps": cfg["steps"],
                 "face_epsilon_255": round(cfg["epsilon"] * 255, 2),
                 "ssim": round(ssim, 5),
                 "psnr_db": round(float(self.qm.psnr(a, b)), 2),
-                "max_pixel_change": round(self.qm.l_inf(a, b), 3),
+                "max_pixel_change": round(linf, 3),
                 "l2_norm": round(self.qm.l2(a, b), 4),
-                "invisible": self.qm.l_inf(a, b) <= 16.0,
+                # Measured (config/settings.py): the face change is near invisible only up to ~8/255;
+                # 12/255 shows faint unevenness, 16/255 and above are visible on a close look.
+                "invisible": linf <= INVISIBLE_LINF,
+                "visibility": visibility_label(linf),
                 "quality_ok": ssim >= 0.95,
                 "faces": r["faces"],
                 "surrogate_similarity": r["surrogate_sims"],
