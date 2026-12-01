@@ -57,10 +57,13 @@ class FaceShieldEngine:
 
             arr = (r["tensor"][0].permute(1, 2, 0).cpu().numpy() * 255).round().clip(0, 255).astype(np.uint8)
             out_img = Image.fromarray(arr)
+            icc = img.info.get("icc_profile")
+            if icc:   # keep the colour space (e.g. Display P3 phone photos), or colours shift
+                out_img.info["icc_profile"] = icc
             if output_path:
                 out = Path(output_path)
                 out.parent.mkdir(parents=True, exist_ok=True)
-                out_img.save(out, format="PNG")
+                out_img.save(out, format="PNG", icc_profile=icc)
 
             # quality at FULL resolution, on the quantised output actually saved
             a = torch.from_numpy(np.array(img)).permute(2, 0, 1).unsqueeze(0).float() / 255
