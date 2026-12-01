@@ -7,7 +7,7 @@ would run detection on the protected photo too), so a failed detection is
 a real outcome and is reported, not hidden.
 
 FaceNetEvaluator  - facenet-pytorch InceptionResnetV1 (VGGFace2 or CASIA-WebFace).
-                    NOTE: the VGGFace2 FaceNet is also inside the attack ensemble,
+                    NOTE: both FaceNets (VGGFace2, CASIA) are inside the attack ensemble,
                     so scores from it are WHITE-BOX (optimistic). Use it as a sanity
                     check, never as proof of protection.
 ArcFaceEvaluator  - an ArcFace ONNX model (e.g. insightface buffalo_l w600k_r50.onnx),
@@ -78,7 +78,9 @@ class FaceNetEvaluator(IdentityEvaluator):
         self._extract = extract_face
         self.model = InceptionResnetV1(pretrained=weights).eval().to(device)
         self.name = f"facenet-{weights}"
-        self.white_box = weights == "vggface2"  # the attack ensemble loads this one
+        # White-box if the attack ensemble uses the same weights (both FaceNets are surrogates by default)
+        from config.settings import Config
+        self.white_box = self.name in Config.FACE_SURROGATES
 
     @torch.no_grad()
     def _embed(self, img, det):
