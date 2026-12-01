@@ -148,10 +148,19 @@ def cmd_test_all(engine, args):
     print(f"\n  All done! Results in: {out_dir}/")
 
 
+def batch_output_names(files, out_dir):
+    """<stem>_protected.png, or <stem>_<ext>_protected.png when two inputs share a stem
+    (photo.jpg + photo.png), so no output silently overwrites another."""
+    from collections import Counter
+    stems = Counter(f.stem.lower() for f in files)
+    return {f: out_dir / (f"{f.stem}_{f.suffix.lstrip('.').lower()}_protected.png" if stems[f.stem.lower()] > 1
+                          else f"{f.stem}_protected.png") for f in files}
+
+
 def cmd_batch(engine, args):
     src   = Path(args.batch)
     exts  = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
-    files = [p for p in src.iterdir() if p.suffix.lower() in exts]
+    files = sorted(p for p in src.iterdir() if p.is_file() and p.suffix.lower() in exts)
     if not files:
         print(f"  ERROR: No images found in {args.batch}")
         sys.exit(1)
@@ -159,8 +168,9 @@ def cmd_batch(engine, args):
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"\n  Batch: {len(files)} images → {out_dir}/\n")
     ok, fail = 0, 0
+    outputs = batch_output_names(files, out_dir)
     for f in files:
-        out    = out_dir / f"{f.stem}_protected.png"
+        out    = outputs[f]
         result = engine.protect(f, output_path=out,
                                 strength=args.strength, verbose=False)
         if result["success"]:
