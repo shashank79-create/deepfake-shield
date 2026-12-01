@@ -36,6 +36,7 @@ from PIL.PngImagePlugin import PngInfo
 
 from provenance.fingerprint import block_differences, decode_thumbnail, fingerprint, pixel_sha256
 from provenance.keys import key_id, public_from_b64, raw_public
+from utils.images import load_rgb
 
 FORMAT = "deepfake-shield-provenance/1"
 PNG_KEY = "dfshield-provenance"
@@ -74,15 +75,13 @@ def sign_image(src: str, sk: Ed25519PrivateKey, out: Optional[str] = None, signe
                claims: Optional[Dict] = None, sidecar: bool = True) -> Dict:
     """Sign `src`. PNG output gets the manifest embedded; a sidecar JSON is written too.
     Non-PNG inputs are re-saved as PNG when `out` ends in .png, else only the sidecar is written."""
-    img = Image.open(src)
-    img.load()
-    rgb = img.convert("RGB")
+    rgb = load_rgb(src)   # upright (EXIF orientation applied), ICC profile kept
     signed = build_manifest(rgb, sk, signer_name, claims)
     out_path = Path(out) if out else Path(src)
     if out_path.suffix.lower() == ".png":
         info = PngInfo()
         info.add_itxt(PNG_KEY, json.dumps(signed), zip=True)
-        rgb.save(out_path, format="PNG", pnginfo=info)
+        rgb.save(out_path, format="PNG", pnginfo=info, icc_profile=rgb.info.get("icc_profile"))
     elif out and Path(out) != Path(src):
         raise ValueError("Signed output must be .png (JPEG re-encoding would change the pixels).")
     if sidecar:
@@ -144,7 +143,7 @@ def compare_content(signed: Dict, img: Image.Image) -> Dict:
 
 def verify_image(path: str, trusted: Optional[List[Ed25519PublicKey]] = None,
                  registry: Optional[str] = None) -> Verdict:
-    img = Image.open(path).convert("RGB")
+    img = load_rgb(path)   # same upright view that sign_image fingerprinted
     signed, source = read_embedded(path), "embedded"
     if signed is None:
         signed, source = read_sidecar(path), "sidecar"

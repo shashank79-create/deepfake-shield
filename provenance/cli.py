@@ -13,6 +13,7 @@ from pathlib import Path
 
 from provenance.keys import generate_keypair, key_id, load_private, load_public
 from provenance.manifest import render_block_map, sign_image, verify_image
+from utils.images import load_rgb
 
 ICON = {"AUTHENTIC": "[OK]", "REENCODED": "[OK]", "MODIFIED": "[!!]", "UNTRUSTED_SIGNER": "[??]",
         "INVALID_SIGNATURE": "[XX]", "UNSIGNED": "[--]"}
@@ -27,7 +28,6 @@ def verify_folder(a, trusted) -> int:
     """Verify every image in a folder: one line each, a count per verdict, optional CSV.
     --map is treated as an output folder for MODIFIED images. Exit code = the worst verdict."""
     from collections import Counter
-    from PIL import Image
     files = sorted(p for p in Path(a.image).iterdir() if p.suffix.lower() in IMAGE_EXTS)
     if not files:
         print(f"No images in {a.image}")
@@ -40,7 +40,7 @@ def verify_folder(a, trusted) -> int:
         counts[v.status] += 1
         worst = max(worst, EXIT[v.status])
         if a.map and v.status == "MODIFIED":
-            render_block_map(Image.open(f), v, str(Path(a.map) / f"{f.stem}_changed.png"))
+            render_block_map(load_rgb(f), v, str(Path(a.map) / f"{f.stem}_changed.png"))
         rows.append({"file": f.name, "status": v.status, "signer": v.signer.get("name", ""),
                      "key_id": v.signer.get("key_id", ""), "signed": v.created, "source": v.source,
                      "changed_regions": len(v.changed_blocks)})
@@ -51,6 +51,9 @@ def verify_folder(a, trusted) -> int:
         print(json.dumps(rows, indent=2))
     else:
         print("\n" + "  ".join(f"{k}: {n}" for k, n in sorted(counts.items())))
+        if trusted is None and (counts["AUTHENTIC"] or counts["REENCODED"]):
+            print("note: no --trust key given; [OK] means signed by SOME key (see the key_id), "
+                  "not by you. Pass --trust your.pub.")
     if a.csv:
         import csv
         with open(a.csv, "w", newline="") as fh:
@@ -107,8 +110,7 @@ def main(argv=None):
         return verify_folder(a, trusted)
     verdict = verify_image(a.image, trusted, a.registry)
     if a.map and verdict.status == "MODIFIED":
-        from PIL import Image
-        render_block_map(Image.open(a.image), verdict, a.map)
+        render_block_map(load_rgb(a.image), verdict, a.map)
     if a.json:
         print(json.dumps({k: v for k, v in verdict.__dict__.items() if k != "block_map"}, indent=2))
     else:
