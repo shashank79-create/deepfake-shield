@@ -52,9 +52,9 @@ def build_parser():
     p.add_argument("image",       nargs="?",  default=None,       help="Input image path")
     p.add_argument("--output",    "-o",       metavar="PATH",      help="Output path")
     p.add_argument("--strength",  "-s",       default="standard",
-                   choices=list(Config.PRESETS),                   help="Protection strength")
+                   choices=list(Config.FACE_PRESETS),              help="Protection strength")
     p.add_argument("--verbose",   "-v",       action="store_true", help="Show progress bar")
-    p.add_argument("--test-all",              action="store_true", help="Run all 4 strengths")
+    p.add_argument("--test-all",              action="store_true", help="Run every strength preset")
     p.add_argument("--batch",                 metavar="DIR",       help="Protect all images in folder")
     p.add_argument("--output-dir",            metavar="DIR",       default="protected_output")
     p.add_argument("--save-metrics",          metavar="PATH",      help="Save metrics JSON")
@@ -130,8 +130,9 @@ def cmd_test_all(engine, args):
     out_dir = Path("test_all_results")
     out_dir.mkdir(exist_ok=True)
     all_metrics = {}
-    print(f"\n  Testing all 4 strengths on: {args.image}\n")
-    for strength in Config.PRESETS:
+    print(f"\n  Testing all strengths on: {args.image}\n")
+    presets = Config.FACE_PRESETS if args.attack == "face" else Config.PRESETS
+    for strength in presets:
         out = out_dir / f"{strength}.png"
         print(f"\n  [{strength.upper()}] ─────────────────────────────")
         result = engine.protect(args.image, output_path=out,

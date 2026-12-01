@@ -232,7 +232,7 @@ def _cond_order(c: str) -> tuple:
     if c in base:
         return (base.index(c), "", 0)
     kind, s = c.rsplit("_", 1)
-    order = list(Config.PRESETS).index(s) if s in Config.PRESETS else 99
+    order = list(Config.FACE_PRESETS).index(s) if s in Config.FACE_PRESETS else 99
     kinds = [k for a in ATTACKS.values() for k in (a[1], a[0])]  # noise control, then its attack
     return (2, order, kinds.index(kind) if kind in kinds else 99)
 
@@ -309,7 +309,7 @@ def main():
     ap = argparse.ArgumentParser(description="Evaluate DeepFake Shield against face-recognition models")
     ap.add_argument("--images", required=True, help="Folder of face photos (one clear face each)")
     ap.add_argument("--attacks", nargs="+", default=["legacy", "face"], choices=list(ATTACKS))
-    ap.add_argument("--strengths", nargs="+", default=["standard"], choices=list(Config.PRESETS))
+    ap.add_argument("--strengths", nargs="+", default=["standard"], choices=list(Config.FACE_PRESETS))
     ap.add_argument("--out", default="eval_results")
     ap.add_argument("--arcface-onnx", help="Path to an ArcFace ONNX model "
                                            "(default: weights/buffalo_l/w600k_r50.onnx if present)")
