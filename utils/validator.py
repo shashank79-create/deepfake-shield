@@ -13,6 +13,7 @@ import torch
 from PIL import Image
 
 from config.settings import Config
+from utils.images import load_rgb, to_rgb  # noqa: F401  (load_rgb re-exported)
 
 
 class ValidationError(Exception):
@@ -24,7 +25,7 @@ class InputValidator:
 
     MAX_FILE_MB   = 100
     MIN_DIMENSION = 32
-    VALID_MODES   = {"RGB", "RGBA", "L", "P"}
+    VALID_MODES   = {"RGB", "RGBA", "L", "LA", "P", "PA", "CMYK", "YCbCr", "I;16", "I;16B", "I;16L", "I"}
     VALID_EXTS    = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
     def __init__(self, logger: logging.Logger):
@@ -59,7 +60,7 @@ class InputValidator:
             raise ValidationError(
                 f"Image too small: {img.size} (min {self.MIN_DIMENSION}px)"
             )
-        return img.convert("RGB")
+        return to_rgb(img)
 
     def validate_strength(self, strength: str) -> str:
         if strength not in Config.PRESETS:
