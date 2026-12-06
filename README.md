@@ -10,7 +10,9 @@ Two layers, because neither is enough alone:
 2. **Provenance signing:** signs your genuine photos with an Ed25519 key, so anyone can check whether a copy
    is really yours, and *where* an edited copy was changed (e.g. a swapped face).
 
-> **Honest limits.** Cloaking is not a guarantee. At the strengths that protect, the change on the face is
+> **Honest limits.** Cloaking is not a guarantee. It is effective against face swappers built on insightface
+> recognition models (InSwapper, used by roop and FaceFusion's default swapper), and has **not** been shown to
+> transfer to other face models (see the ablation below). At the strengths that protect, the change on the face is
 > visible on close inspection. A determined attacker can weaken it (see the purification results), future
 > models may ignore it, and your unprotected photos and videos are still out there. Signing cannot stop a
 > fake from being made; it makes "is this really me?" checkable.
@@ -47,10 +49,23 @@ the identity source; the swap result is pasted onto another person's face:
 face. `subtle` (8/255) is near-invisible and does not protect; `standard` shows faint unevenness; `strong`
 and `maximum` give a visibly "retouched", mottled skin look. This trade-off is the main open problem.
 
-**Caveats.** One of the three attack surrogates (MobileFaceNet) is trained on the same data as the ArcFace
-judge, and InSwapper uses that same ArcFace as its identity encoder, so these numbers are likely optimistic
-against unrelated face models. Adaptive attackers with stronger purification (e.g. diffusion-based) were
-not tested.
+**What these numbers cover: the ablation.** One of the three attack surrogates (MobileFaceNet `w600k_mbf`) is
+trained on the same data (WebFace600K) as the ArcFace judge (`w600k_r50`), and InSwapper uses that same ArcFace as
+its identity encoder. Removing MobileFaceNet from the attack shows how much the results depend on that overlap
+(`strong`, same 14 faces):
+
+| Attack surrogates | Swap fails, untouched | Swap fails, social upload | Swap fails, denoised | ArcFace, social upload |
+|---|---:|---:|---:|---:|
+| FaceNet ×2 + MobileFaceNet (default) | 89% (0.10) | 96% (0.09) | 93% (0.17) | 71% (0.16) |
+| FaceNet ×2 only | 21% (0.39) | 18% (0.38) | 14% (0.42) | 7% (0.53) |
+
+Almost all of the protection comes from attacking the same model family the swapper uses. That family is the
+practical target (InSwapper, roop, FaceFusion's default swapper), so the 96% is meaningful against those tools.
+It does **not** show protection against swappers or identity tools built on other face encoders (e.g. SimSwap,
+GHOST, InstantID/PuLID with antelopev2): the FaceNet-only attack lowers ArcFace similarity from 0.98 to about 0.53,
+nowhere near the 0.30 threshold, so expect much weaker transfer. Also untested: adaptive attackers with stronger
+purification (e.g. diffusion-based or face restoration such as GFPGAN/CodeFormer). With 14 faces and 2 swap
+targets (28 swaps per cell), every percentage has a wide margin (96% ≈ 82–99% at 95% confidence).
 
 ---
 
