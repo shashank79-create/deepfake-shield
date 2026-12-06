@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- README: ablation without the MobileFaceNet surrogate. At `strong`, swap protection after a social upload
+  drops from 96% to 18%. The protection is specific to insightface-based swappers (InSwapper and the
+  tools built on it) and is not shown to transfer to other face models. The honest-limits note now says so.
+- Photos are loaded upright (EXIF orientation), CMYK and 16-bit input is accepted, and ICC colour profiles
+  are kept in protected and signed PNGs.
+- The `invisible` metric uses 8/255 instead of 16/255, plus a plain visibility label; `strong` is no longer
+  reported as invisible.
+- The FaceNet CASIA evaluator is marked white-box (it is an attack surrogate).
+- Batch mode no longer overwrites outputs when two inputs share a name; strength choices come from the v6
+  presets; folder verify warns when no `--trust` key is given.
+
 ## 6.1.0
 
 - `pip install -e .` provides `deepfake-shield`, `dfs-provenance`, `dfs-eval` and `dfs-weights` commands.
