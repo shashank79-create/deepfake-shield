@@ -5,6 +5,9 @@
 - README: ablation without the MobileFaceNet surrogate. At `strong`, swap protection after a social upload
   drops from 96% to 18%. The protection is specific to insightface-based swappers (InSwapper and the
   tools built on it) and is not shown to transfer to other face models. The honest-limits note now says so.
+- README: results with a second held-out judge, glintr100 (antelopev2, the InstantID/PuLID encoder). At
+  `strong` after a social upload, 50% protected (similarity 0.23) vs 71% (0.16) on `w600k_r50`.
+  `download_weights.py --only judge2` fetches it.
 - Photos are loaded upright (EXIF orientation), CMYK and 16-bit input is accepted, and ICC colour profiles
   are kept in protected and signed PNGs.
 - The `invisible` metric uses 8/255 instead of 16/255, plus a plain visibility label; `strong` is no longer

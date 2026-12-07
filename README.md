@@ -11,8 +11,9 @@ Two layers, because neither is enough alone:
    is really yours, and *where* an edited copy was changed (e.g. a swapped face).
 
 > **Honest limits.** Cloaking is not a guarantee. It is effective against face swappers built on insightface
-> recognition models (InSwapper, used by roop and FaceFusion's default swapper), and has **not** been shown to
-> transfer to other face models (see the ablation below). At the strengths that protect, the change on the face is
+> recognition models (InSwapper, used by roop and FaceFusion's default swapper), carries over partly to insightface's
+> glintr100 (used by InstantID/PuLID), and has **not** been shown to transfer to other face-model families (see the
+> ablation below). At the strengths that protect, the change on the face is
 > visible on close inspection. A determined attacker can weaken it (see the purification results), future
 > models may ignore it, and your unprotected photos and videos are still out there. Signing cannot stop a
 > fake from being made; it makes "is this really me?" checkable.
@@ -61,9 +62,25 @@ its identity encoder. Removing MobileFaceNet from the attack shows how much the 
 
 Almost all of the protection comes from attacking the same model family the swapper uses. That family is the
 practical target (InSwapper, roop, FaceFusion's default swapper), so the 96% is meaningful against those tools.
-It does **not** show protection against swappers or identity tools built on other face encoders (e.g. SimSwap,
-GHOST, InstantID/PuLID with antelopev2): the FaceNet-only attack lowers ArcFace similarity from 0.98 to about 0.53,
-nowhere near the 0.30 threshold, so expect much weaker transfer. Also untested: adaptive attackers with stronger
+
+**A second held-out judge: glintr100.** insightface's `glintr100` (antelopev2) is a larger ArcFace model trained
+on different data (Glint360K) and is the face encoder inside InstantID and PuLID. Judging the same protected
+photos with it (ArcFace on the photo, after a social-media upload):
+
+| Attack | `w600k_r50` judge | `glintr100` judge |
+|---|---:|---:|
+| v6 standard | 29% (0.37) | 29% (0.42) |
+| v6 strong | 71% (0.16) | 50% (0.23) |
+| v6 maximum | 100% (0.03) | 93% (0.10) |
+| v6 strong, FaceNet ×2 only | 7% (0.53) | 14% (0.58) |
+
+The protection carries over to another insightface ArcFace model, somewhat weaker, and again only when
+MobileFaceNet is in the attack. The 0.30 threshold is borrowed from `w600k_r50` and not calibrated for
+glintr100, and no actual InstantID/PuLID generation was run, so this is indirect evidence.
+
+It does **not** show protection against tools built on other face-encoder families (e.g. FaceNet-style models,
+AdaFace, dlib, commercial APIs, SimSwap, GHOST): the FaceNet-only attack lowers ArcFace similarity from 0.98 to
+about 0.53, nowhere near the 0.30 threshold, so expect much weaker transfer. Also untested: adaptive attackers with stronger
 purification (e.g. diffusion-based or face restoration such as GFPGAN/CodeFormer). With 14 faces and 2 swap
 targets (28 swaps per cell), every percentage has a wide margin (96% ≈ 82–99% at 95% confidence).
 
@@ -168,6 +185,11 @@ python scripts/download_weights.py --only swap    # optional InSwapper for the f
 
 python -m evaluation.run_eval --images ./faces --attacks face --strengths standard strong maximum \
        --swap-targets ./other_faces
+
+# second judge (glintr100): copy the protected/ folder into a new --out, then
+python scripts/download_weights.py --only judge2
+python -m evaluation.run_eval --images ./faces --attacks face --strengths standard strong maximum \
+       --arcface-onnx weights/antelopev2/glintr100.onnx --out eval_glintr100 --reuse
 python -m pytest tests -q
 ```
 

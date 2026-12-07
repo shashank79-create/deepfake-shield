@@ -33,6 +33,11 @@ WEIGHTS = {
         "member": "w600k_r50.onnx",
         "sha256": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
     },
+    "judge2": {      # second held-out judge: glintr100 (antelopev2, the InstantID/PuLID encoder), 249 MB
+        "dest": "weights/antelopev2/glintr100.onnx", "zip": f"{IF_RELEASE}/antelopev2.zip",
+        "member": "antelopev2/glintr100.onnx",
+        "sha256": "4ab1d6435d639628a6f3e5008dd4f929edf4c4124b1a7169e1048f9fef534cdf",
+    },
     "swap": {        # InSwapper, only for the face-swap evaluation (community mirror)
         "dest": "weights/inswapper/inswapper_128.onnx",
         "url": "https://huggingface.co/ezioruan/inswapper_128.onnx/resolve/main/inswapper_128.onnx",
