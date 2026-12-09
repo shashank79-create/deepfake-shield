@@ -5,6 +5,7 @@ Fetch the ONNX face models used by DeepFake Shield and verify their SHA-256.
     python scripts/download_weights.py                 # surrogate + judge (recommended)
     python scripts/download_weights.py --only swap     # InSwapper, for the face-swap test
     python scripts/download_weights.py --check         # verify what is already on disk
+    python scripts/download_weights.py --only all      # every model, including the glintr100 judge
 
 The FaceNet surrogates download automatically through facenet-pytorch.
 insightface models are released for NON-COMMERCIAL RESEARCH use only.
@@ -111,12 +112,14 @@ def check() -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", nargs="+", choices=list(WEIGHTS), help=f"default: {' '.join(DEFAULT)}")
+    ap.add_argument("--only", nargs="+", choices=[*WEIGHTS, "all"],
+                    help=f"default: {' '.join(DEFAULT)}; 'all' fetches every model")
     ap.add_argument("--check", action="store_true", help="Only verify files already on disk")
     a = ap.parse_args(argv)
     if a.check:
         return 0 if check() else 1
-    return 0 if all(fetch(n) for n in (a.only or DEFAULT)) else 1
+    names = list(WEIGHTS) if a.only and "all" in a.only else (a.only or DEFAULT)
+    return 0 if all(fetch(n) for n in names) else 1
 
 
 if __name__ == "__main__":
