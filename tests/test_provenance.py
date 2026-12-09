@@ -152,3 +152,15 @@ def test_cli_round_trip_exit_codes(tmp_path):
     assert signed.exists()
     assert cli(["verify", str(signed), "--trust", str(tmp_path / "k/me.pub")]) == 0
     assert cli(["verify", str(src)]) == 1    # the unsigned original
+
+
+def test_cli_verify_folder_warns_without_trust_key(tmp_path, signed_png, keys, capsys):
+    """[OK] without --trust only means 'signed by some key'; the folder report must say so."""
+    folder = tmp_path / "inbox"
+    folder.mkdir()
+    shutil.copy(signed_png, folder / "good.png")
+    assert cli(["verify", str(folder)]) == 0
+    assert "no --trust key given" in capsys.readouterr().out
+    pub = next((tmp_path / "k").glob("me.pub"))
+    assert cli(["verify", str(folder), "--trust", str(pub)]) == 0
+    assert "no --trust key given" not in capsys.readouterr().out
